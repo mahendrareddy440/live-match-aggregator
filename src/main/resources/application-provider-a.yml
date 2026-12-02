@@ -1,0 +1,15 @@
+spring:
+  main:
+    web-application-type: none
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration
+
+provider-a:
+  webhook-url: http://localhost:8080/webhooks/provider-a
+  # classpath:scenarios/provider-a/<name>.json, or a file path ending in .json
+  scenario: worked-example
+  step-delay-ms: 300
+  max-attempts: 15
+  exit-on-finish: true

@@ -1,0 +1,27 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/livematch
+    username: livematch
+    password: livematch
+  flyway:
+    enabled: true
+
+aggregator:
+  matches:
+    - id: match-1001
+      name: "Mock XI vs Sample XI"
+      # Order = precedence. The first provider that has data for a stream is served to clients.
+      providers:
+        - provider: provider-a
+          provider-match-id: a-match-1001
+        - provider: provider-b
+          provider-match-id: b-match-1001
+  poll:
+    enabled: true
+    interval-ms: 2000
+    provider-b-base-url: http://localhost:8082
+    connect-timeout-ms: 1000
+    read-timeout-ms: 2000

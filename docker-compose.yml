@@ -1,0 +1,64 @@
+name: live-match
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: livematch
+      POSTGRES_USER: livematch
+      POSTGRES_PASSWORD: livematch
+    ports:
+      - "5433:5432"   # 5433 on the host so it does not clash with a local PostgreSQL
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U livematch -d livematch"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Mock polling provider (Provider B): http://localhost:8082/provider/matches/b-match-1001/score
+  provider-b:
+    build: .
+    image: live-match-aggregator:local
+    command: ["--spring.profiles.active=provider-b"]
+    ports:
+      - "8082:8082"
+
+  # Aggregator + client read API: http://localhost:8080/matches
+  aggregator:
+    build: .
+    image: live-match-aggregator:local
+    command: ["--spring.profiles.active=aggregator"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/livematch
+      AGGREGATOR_POLL_PROVIDERBBASEURL: http://provider-b:8082
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    depends_on:
+      postgres:
+        condition: service_healthy
+      provider-b:
+        condition: service_started
+
+  # Mock push provider (Provider A): replays scenarios/provider-a/worked-example.json once, then exits.
+  # Replay with: docker compose run --rm provider-a
+  provider-a:
+    build: .
+    image: live-match-aggregator:local
+    command: ["--spring.profiles.active=provider-a"]
+    environment:
+      PROVIDERA_WEBHOOKURL: http://aggregator:8080/webhooks/provider-a
+      PROVIDERA_STEPDELAYMS: "1000"
+    depends_on:
+      aggregator:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:

@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: live-match-aggregator
+  profiles:
+    default: aggregator
+  jackson:
+    default-property-inclusion: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
